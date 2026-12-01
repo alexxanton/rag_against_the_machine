@@ -1,6 +1,7 @@
 import bm25s
 from tqdm import tqdm
 from pathlib import Path
+from typing import TypedDict
 from .file import File
 from .pipeline_step import PipelineStep
 
@@ -11,6 +12,14 @@ from chonkie import (
     RecursiveRules,
     RecursiveLevel
 )
+
+
+class ChunkDict(TypedDict):
+    """Defines the chunk dictionary structure."""
+    text: str
+    start_index: int
+    end_index: int
+    file_path: str
 
 
 class Index(PipelineStep):
@@ -49,21 +58,21 @@ class Index(PipelineStep):
 
     def _store_chunks(
         self, chunks: list[Chunk], file: Path
-    ) -> list[dict[str, str | int]]:
+    ) -> list[ChunkDict]:
         """Store the chunks into a list."""
-        stored_chunks = []
+        stored_chunks: list[ChunkDict] = []
 
         for chunk in chunks:
             stored_chunks.append({
                 "text": chunk.text,
                 "file_path": str(file),
-                "file_type": file.suffix,
+                #"file_type": file.suffix,
                 "start_index": chunk.start_index,
                 "end_index": chunk.end_index,
             })
         return stored_chunks
 
-    def _create_chunks(self, files: list[Path]) -> None:
+    def _create_chunks(self, files: list[Path]) -> list[ChunkDict]:
         """Split the files to create the chunks."""
         py_chunker = CodeChunker(
             language="python", chunk_size=self.max_chunk_size
@@ -81,8 +90,21 @@ class Index(PipelineStep):
 
             stored_chunks.extend(self._store_chunks(chunks, file))
 
+        return stored_chunks
+
+    def _index(self, chunks: list[ChunkDict]) -> None:
+        """Index the chunks."""
+        corpus_texts = [record["text"] for record in chunks]
+        corpus_tokens = bm25s.tokenize(corpus_texts, stopwords="en")
+
+        retriever = bm25s.BM25()
+        retriever.index(corpus_tokens)
+        retriever.save("data/processed/", corpus=chunks)
+
     def execute(self) -> None:
+        """Execute chunking and indexing."""
         if not self._is_valid("max_chunk_size", int):
             return
         files = self._load_corpus()
-        self._create_chunks(files)
+        chunks = self._create_chunks(files)
+        self._index(chunks)
