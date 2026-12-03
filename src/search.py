@@ -1,7 +1,8 @@
 import bm25s
-from typing import Optional
+from typing import Optional, Any
 from .file import File
 from .pipeline_step import PipelineStep
+import Stemmer
 
 
 class Search(PipelineStep):
@@ -44,5 +45,23 @@ class Search(PipelineStep):
         """Execute queries on a dataset and save the output into a JSON."""
         if (not self._is_valid("k", int) or self._retriever is None):
             return
+        stemmer = Stemmer.Stemmer("english")
 
         dataset = File(dataset_path, json=True)
+        res: dict[str, Any] = {"search_results": [], "k": self.k}
+        for question_id, query in dataset.get():
+            query_tokens = bm25s.tokenize(query, stopwords="en", stemmer=stemmer)
+            results, scores = self._retriever.retrieve(query_tokens, k=self.k)
+            #print(results[0], scores)
+            #return
+            res["search_results"].append({
+                "question_id": question_id,
+                "question": query,
+                "retrieved_sources": [{
+                    "file_path": r["file_path"],
+                    "first_character_index": r["start_index"],
+                    "last_character_index": r["end_index"]
+                } for r in results[0]]
+            })
+        search_results = File(save_directory, res)
+        search_results.save(str(dataset))
