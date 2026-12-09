@@ -1,4 +1,4 @@
-all: index
+all: index search eval
 
 install:
 	uv sync
@@ -9,7 +9,7 @@ index:
 search:
 	uv run python -m src search_dataset													\
 		--dataset_path data/datasets/UnansweredQuestions/dataset_docs_public.json	\
-		--k 1																		\
+		--k 10																		\
 		--save_directory data/output/search_results/UnansweredQuestions
 
 eval:
@@ -21,7 +21,9 @@ debug:
 	uv run python -m pdb -m src
 
 clean:
-	find . -name "__pycache__" -exec rm -r {} +
+	#find . -name "__pycache__" -exec rm -r {} +
+	rm data/processed/*
+	rm data/output/search_results/UnansweredQuestions/*.json
 
 lint:
 	-uv run flake8 src/
