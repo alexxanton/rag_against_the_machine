@@ -34,12 +34,11 @@ class Search(PipelineStep):
         query_tokens = bm25s.tokenize(self.query, stopwords="en")
         results, scores = self._retriever.retrieve(query_tokens, k=self.k)
 
-        for doc, score in zip(results[0], scores[0]):
+        for doc in results[0]:
             print(
-                f"[{float(score):.2f}] "
-                f"{doc['file_path']} ({doc['start_index']}:{doc['end_index']})"
+                f"{doc['file_path']} [{doc['start_index']}:{doc['end_index']}]"
             )
-            print(doc["text"][:150], "...\n")
+            #print(doc["text"][:150], "...\n")
 
     def execute_dataset(self, dataset_path: str, save_directory: str) -> None:
         """Execute queries on a dataset and save the output into a JSON."""
