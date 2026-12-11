@@ -1,11 +1,11 @@
 import bm25s
+import Stemmer
 from tqdm import tqdm
 from pathlib import Path
 from typing import TypedDict
 from .file import File
-from .pipeline_step import PipelineStep
 from .rules import py_rules, md_rules
-import Stemmer
+from .pipeline_step import PipelineStep
 
 from chonkie import (
     Chunk,
@@ -104,4 +104,7 @@ class Index(PipelineStep):
             return
         files = self._load_corpus()
         chunks = self._create_chunks(files)
+        if not chunks:
+            print("Couldn't generate the chunks.")
+            return
         self._index(chunks)
