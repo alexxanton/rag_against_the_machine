@@ -28,8 +28,9 @@ class File:
             self._results = StudentSearchResults.model_validate(results)
 
         if kwargs.get("json"):
-            self._json = json.loads(self._path.read_text())
-            self._dataset = RagDataset.model_validate(self._json)
+            if self._path.exists():
+                self._json = json.loads(self._path.read_text())
+                self._dataset = RagDataset.model_validate(self._json)
 
     def __str__(self) -> str:
         #print(self._path.name)
